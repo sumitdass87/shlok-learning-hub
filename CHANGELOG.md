@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-09 — Natural Hindi voice
+- Every Hindi word on Numbers (0 to 20) and Things at home (20 objects) now plays a saved, natural-sounding clip (41 MP3s in assets/audio, about 480 KB), made with Microsoft's "Swara" neural Hindi voice via the free edge-tts tool. The site itself contacts no voice service; it only plays these files.
+- Order when a word is spoken: saved clip, then a grown-up's own recording, then the tablet's voice.
+- Odia: no natural Odia voice was available, so Odia words still use your Grown-ups recordings, or the tablet voice if none.
+- To remake clips after changing a spelling: `python tools/make_audio.py --force` (see tools/make_audio.py). Note: edge-tts is an unofficial tool; fine for family use.
+
 ## 2026-12-09 — Things at home
 - New "Things at home" page in the same format as Numbers: 20 everyday objects (cup, spoon, plate, chair, table, bed, door, window, book, shoe, hat, bag, ball, clock, key, bottle, toothbrush, umbrella, pencil, lamp), each with an original drawing, the English word, five language buttons, "All 5", and stars.
 - Spanish and German words include "the" (el/la, der/die/das), since the gender belongs to the word.

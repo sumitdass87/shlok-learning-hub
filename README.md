@@ -19,6 +19,8 @@ Everything runs in the browser; stars and voice recordings stay on the device.
 - `assets/js/numbers-data.js` number words in five languages
 - `assets/js/objects-data.js` object words in five languages and their drawings
 - `assets/js/pictures.js` original counting drawings
+- `assets/audio/` saved natural Hindi word clips; `assets/js/audio-clips.js` lists them
+- `tools/` script and word list used to make the clips (not part of the pages)
 
 ## Translation notes
 Hindi, Spanish and German number words are standard. Odia words a native speaker should confirm:

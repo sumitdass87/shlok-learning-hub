@@ -1,5 +1,6 @@
 // Shared read-aloud helper for every section of the site.
 // Order of preference when saying something:
+//   0. a saved natural-voice clip that ships with the site (Hindi and Odia words, see assets/audio)
 //   1. a grown-up's own recording (saved in this browser only)
 //   2. the device's voice for that language
 //   3. Odia only: a Hindi voice reading an approximate Devanagari spelling
@@ -66,16 +67,23 @@ const Voice = (() => {
     if (synth) synth.cancel();
   }
 
-  function playBlob(blob) {
+  // Plays a URL; resolves true if it played to the end, false if it could not play.
+  function playUrl(url, cleanup) {
     return new Promise(resolve => {
-      const url = URL.createObjectURL(blob);
       const a = new Audio(url);
       current = a;
-      const done = () => { URL.revokeObjectURL(url); if (current === a) current = null; resolve(); };
-      a.onended = done;
-      a.onerror = done;
-      a.play().catch(done);
+      let started = false;
+      const finish = ok => { if (cleanup) cleanup(); if (current === a) current = null; resolve(ok); };
+      a.onplaying = () => { started = true; };
+      a.onended = () => finish(true);
+      a.onerror = () => finish(started);
+      a.play().catch(() => finish(false));
     });
+  }
+
+  function playBlob(blob) {
+    const url = URL.createObjectURL(blob);
+    return playUrl(url, () => URL.revokeObjectURL(url));
   }
 
   function utter(text, voice, langTag) {
@@ -97,11 +105,13 @@ const Voice = (() => {
   }
 
   // key: recording key (e.g. "numbers:or:3"), text: what to say,
-  // lang: {code, bcp}, fallbackText: Devanagari approximation for Odia.
-  async function say(key, text, lang, fallbackText) {
+  // lang: {code, bcp}, fallbackText: Devanagari approximation for Odia,
+  // clipUrl: optional saved natural-voice clip, tried first.
+  async function say(key, text, lang, fallbackText, clipUrl) {
     stop();
+    if (clipUrl && await playUrl(clipUrl)) return;
     const blob = key ? await Rec.get(key) : null;
-    if (blob) return playBlob(blob);
+    if (blob && await playBlob(blob)) return;
     const v = find(lang.bcp);
     if (v) return utter(text, v);
     if (lang.code === "or" && fallbackText) {

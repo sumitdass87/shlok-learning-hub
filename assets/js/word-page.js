@@ -60,8 +60,10 @@ function WordPage(cfg) {
 
   // ---------- speaking ----------
   function sayItem(item, lang) {
-    return Voice.say(`${cfg.section}:${lang.code}:${item.id}`, item[lang.code], lang,
-      lang.code === "or" ? item.or_fallback : null);
+    const key = `${cfg.section}:${lang.code}:${item.id}`;
+    const clip = typeof AUDIO_CLIPS !== "undefined" ? AUDIO_CLIPS[key] : null;
+    return Voice.say(key, item[lang.code], lang,
+      lang.code === "or" ? item.or_fallback : null, clip);
   }
 
   function flash(btn) {
