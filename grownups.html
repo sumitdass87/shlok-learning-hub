@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>For grown-ups</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="home-btn" href="index.html">🏠 Home</a>
+  </header>
+
+  <button class="hold-gate" id="gate">Press and hold for 2 seconds</button>
+
+  <main class="grownup" id="panel" hidden>
+    <h1>For grown-ups</h1>
+
+    <h2>1. Voices on this device</h2>
+    <p class="note">Shows which languages this tablet can speak. If a language says "no voice", install it in Android Settings &gt; Languages &amp; input &gt; Text-to-speech output &gt; Google &gt; Install voice data, or record your own voice below.</p>
+    <table id="voiceTable"><thead><tr><th>Language</th><th>Voice</th><th>Test</th></tr></thead><tbody></tbody></table>
+
+    <h2>2. Record your own voice</h2>
+    <p class="note">Your recording is used instead of the device voice. Recordings stay only in this browser on this device; they are not uploaded anywhere. Recording needs the site to be opened over https (for example GitHub Pages) and microphone permission.</p>
+    <p>
+      Page:
+      <select id="recSection">
+        <option value="numbers">Numbers</option>
+        <option value="objects">Things at home</option>
+      </select>
+      &nbsp; Language:
+      <select id="recLang"></select>
+    </p>
+    <p id="micNote" class="no" hidden>Recording is not available here. Open the site from its https address in Chrome and allow the microphone.</p>
+    <div class="rec-grid" id="recGrid"></div>
+
+    <h2>3. Stars</h2>
+    <p><button class="small-btn" id="resetStars">Start stars again from 0</button> <span id="resetDone" class="ok" hidden>Done.</span></p>
+  </main>
+
+  <script src="assets/js/numbers-data.js"></script>
+  <script src="assets/js/objects-data.js"></script>
+  <script src="assets/js/speech.js"></script>
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id);
+
+    // Simple hold-to-open gate so little fingers don't wander in.
+    let holdTimer = null;
+    const gate = $("gate");
+    const startHold = e => { e.preventDefault(); holdTimer = setTimeout(open, 2000); gate.textContent = "Keep holding…"; };
+    const endHold = () => { clearTimeout(holdTimer); if (!gate.hidden) gate.textContent = "Press and hold for 2 seconds"; };
+    gate.addEventListener("pointerdown", startHold);
+    ["pointerup", "pointercancel"].forEach(ev => gate.addEventListener(ev, endHold));
+    gate.addEventListener("contextmenu", e => e.preventDefault());
+
+    function open() {
+      gate.hidden = true;
+      $("panel").hidden = false;
+      fillVoices();
+      setTimeout(fillVoices, 1200);
+      buildRecorder();
+    }
+
+    // ---------- voices ----------
+    function fillVoices() {
+      const tbody = document.querySelector("#voiceTable tbody");
+      tbody.innerHTML = "";
+      LANGS.forEach(lang => {
+        const v = Voice.find(lang.bcp);
+        const tr = document.createElement("tr");
+        let status = v ? `<span class="ok">✓ ${v.name}</span>` : `<span class="no">no voice</span>`;
+        if (!v && lang.code === "or" && Voice.find(["hi-IN", "hi"])) status += ` <span class="note">(will use the Hindi voice as an approximation)</span>`;
+        tr.innerHTML = `<td>${lang.label}</td><td>${status}</td><td></td>`;
+        const b = document.createElement("button");
+        b.className = "small-btn";
+        b.textContent = "🔊 3";
+        b.onclick = () => Voice.say(null, NUMBERS[3][lang.code], lang, lang.code === "or" ? NUMBERS[3].or_fallback : null);
+        tr.lastChild.appendChild(b);
+        tbody.appendChild(tr);
+      });
+    }
+
+    // ---------- recorder ----------
+    const canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+    let recorder = null, recKey = null, recBtn = null;
+
+    function buildRecorder() {
+      const sel = $("recLang");
+      sel.innerHTML = LANGS.map(l => `<option value="${l.code}" ${l.code === "or" ? "selected" : ""}>${l.label}</option>`).join("");
+      sel.onchange = drawRows;
+      $("recSection").onchange = drawRows;
+      if (!canRecord) $("micNote").hidden = false;
+      drawRows();
+    }
+
+    async function drawRows() {
+      const code = $("recLang").value;
+      const section = $("recSection").value;
+      const list = section === "numbers" ? NUMBERS.map(x => Object.assign({ id: x.n }, x)) : OBJECTS;
+      const lang = LANGS.find(l => l.code === code);
+      const keys = new Set(await Rec.keys());
+      const grid = $("recGrid");
+      grid.innerHTML = "";
+      list.forEach(item => {
+        const key = `${section}:${code}:${item.id}`;
+        const n = document.createElement("div");
+        n.className = "n";
+        if (section === "numbers") n.textContent = item.n;
+        else n.innerHTML = `<svg viewBox="0 0 100 100" width="48" height="48">${item.svg}</svg>`;
+        const word = document.createElement("div");
+        word.textContent = `${item[code]}  (${item.en})`;
+        const ctl = document.createElement("div");
+
+        const rec = document.createElement("button");
+        rec.className = "small-btn" + (keys.has(key) ? " has" : "");
+        rec.textContent = keys.has(key) ? "✓ Re-record" : "● Record";
+        rec.disabled = !canRecord;
+        rec.onclick = () => toggleRecord(key, rec);
+
+        const play = document.createElement("button");
+        play.className = "small-btn";
+        play.textContent = "▶";
+        play.onclick = () => Voice.say(key, item[code], lang, code === "or" ? item.or_fallback : null);
+
+        const del = document.createElement("button");
+        del.className = "small-btn";
+        del.textContent = "🗑";
+        del.hidden = !keys.has(key);
+        del.onclick = async () => { await Rec.del(key); drawRows(); };
+
+        ctl.append(rec, " ", play, " ", del);
+        grid.append(n, word, ctl);
+      });
+    }
+
+    async function toggleRecord(key, btn) {
+      if (recorder && recorder.state === "recording") {
+        recorder.stop();
+        return;
+      }
+      let stream;
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+      catch (e) { $("micNote").hidden = false; return; }
+      const chunks = [];
+      recorder = new MediaRecorder(stream);
+      recKey = key; recBtn = btn;
+      recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+        await Rec.set(recKey, blob);
+        recorder = null;
+        drawRows();
+      };
+      recorder.start();
+      btn.classList.add("rec");
+      btn.textContent = "■ Stop";
+      // Stop automatically after 4 seconds.
+      setTimeout(() => { if (recorder && recorder.state === "recording" && recKey === key) recorder.stop(); }, 4000);
+    }
+
+    // ---------- stars ----------
+    $("resetStars").onclick = () => {
+      try { ["numbers", "objects"].forEach(s => { localStorage.removeItem(`hub.${s}.stars`); localStorage.removeItem(`hub.${s}.celebrated`); }); } catch (e) {}
+      $("resetDone").hidden = false;
+    };
+  })();
+  </script>
+</body>
+</html>

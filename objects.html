@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Everyday objects</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="home-btn" href="index.html" aria-label="Home">🏠 Home</a>
+    <button class="mode-btn" id="modeBtn">▶ One at a time</button>
+    <div class="star-count" aria-label="Stars"><span>⭐</span><span id="starNum">0</span></div>
+  </header>
+
+  <!-- Grid of all numbers -->
+  <main id="gridView">
+    <h1 class="page-title">Things at home</h1>
+    <div class="number-grid" id="numberGrid"></div>
+  </main>
+
+  <!-- One number, big -->
+  <main id="detailView" class="detail" hidden>
+    <div class="picture-card">
+      <div class="big-digit" id="bigDigit" hidden></div>
+      <div class="counting" id="counting"></div>
+      <div class="word" id="word"></div>
+    </div>
+    <div class="lang-row" id="langRow"></div>
+    <div class="nav-row">
+      <button class="nav-btn" id="prevBtn" aria-label="Back">◀</button>
+      <button class="nav-btn" id="nextBtn" aria-label="Next">▶</button>
+    </div>
+  </main>
+
+  <div class="celebrate" id="celebrate">
+    <div class="big">🌟</div>
+    <p>You heard every object!</p>
+    <p>Wonderful listening!</p>
+    <button class="nav-btn" id="celebrateOk" style="flex:none; padding:0 40px;">😊 Yay!</button>
+  </div>
+
+  <script src="assets/js/numbers-data.js"></script>
+  <script src="assets/js/objects-data.js"></script>
+  <script src="assets/js/speech.js"></script>
+  <script src="assets/js/word-page.js"></script>
+  <script src="assets/js/objects.js"></script>
+</body>
+</html>

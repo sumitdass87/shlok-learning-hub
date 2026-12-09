@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Shlok's Learning Hub</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <h1 class="page-title" style="margin-top:30px;">Shlok's Learning Hub</h1>
+  <button class="hello-btn" id="helloBtn">👋 Hello Shlok! What shall we learn today? 🌈</button>
+
+  <main class="home-grid">
+    <a class="section-card" href="numbers.html">
+      <span class="big">1 2 3</span>
+      <span>Numbers</span>
+    </a>
+    <a class="section-card" href="objects.html" style="background: var(--mint);">
+      <span class="big">☂️ 📚</span>
+      <span>Things at home</span>
+    </a>
+    <div class="section-card soon" aria-disabled="true">
+      <span class="big">🌱</span>
+      <span>More coming soon</span>
+    </div>
+  </main>
+
+  <a class="grownup-link" href="grownups.html">For grown-ups</a>
+  <script src="assets/js/numbers-data.js"></script>
+  <script src="assets/js/speech.js"></script>
+  <script>
+    document.getElementById("helloBtn").onclick = () =>
+      Voice.say(null, "Hello Shlok! What shall we learn today?", LANGS[0]);
+  </script>
+</body>
+</html>
